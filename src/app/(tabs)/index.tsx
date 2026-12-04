@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Sparkles,
   X,
 } from 'lucide-react-native';
 import HabitEditor from '../../components/HabitEditor';
@@ -107,9 +106,9 @@ export default function TodayScreen() {
 
   const yourHabits =
     language === 'pt-BR'
-      ? 'Seus hábitos'
+      ? 'Seus h├íbitos'
       : language === 'es'
-        ? 'Tus hábitos'
+        ? 'Tus h├íbitos'
         : 'Your habits';
 
   const tapToEdit =
@@ -123,7 +122,7 @@ export default function TodayScreen() {
     language === 'pt-BR'
       ? 'Um dia mais leve'
       : language === 'es'
-        ? 'Un día más tranquilo'
+        ? 'Un d├¡a m├ís tranquilo'
         : 'A lighter day';
 
   const atYourPace =
@@ -137,7 +136,7 @@ export default function TodayScreen() {
     language === 'pt-BR'
       ? 'Cada pequeno progresso merece ser celebrado.'
       : language === 'es'
-        ? 'Cada pequeño progreso merece celebrarse.'
+        ? 'Cada peque├▒o progreso merece celebrarse.'
         : 'Every small step deserves to be celebrated.';
 
   function changeDay(amount: number) {
@@ -197,20 +196,11 @@ export default function TodayScreen() {
         <View style={styles.header}>
           <View>
             <Text style={[styles.greeting, { color: colors.text }]}>
-              {t('greeting')} ✨
+              {t('greeting')}
             </Text>
             <Text style={[styles.subtitle, { color: colors.muted }]}>
               {t('subtitle')}
             </Text>
-          </View>
-
-          <View
-            style={[
-              styles.avatar,
-              { backgroundColor: colors.surfaceAlt },
-            ]}
-          >
-            <Sparkles size={23} color={colors.primary} />
           </View>
         </View>
 
@@ -220,7 +210,7 @@ export default function TodayScreen() {
               language === 'pt-BR'
                 ? 'Dia anterior'
                 : language === 'es'
-                  ? 'Día anterior'
+                  ? 'D├¡a anterior'
                   : 'Previous day'
             }
             onPress={() => changeDay(-1)}
@@ -254,9 +244,9 @@ export default function TodayScreen() {
           <Pressable
             accessibilityLabel={
               language === 'pt-BR'
-                ? 'Próximo dia'
+                ? 'Pr├│ximo dia'
                 : language === 'es'
-                  ? 'Día siguiente'
+                  ? 'D├¡a siguiente'
                   : 'Next day'
             }
             onPress={() => changeDay(1)}
@@ -477,7 +467,7 @@ export default function TodayScreen() {
                         { color: colors.muted },
                       ]}
                     >
-                      ·
+                      ┬À
                     </Text>
 
                     <Text
@@ -496,7 +486,7 @@ export default function TodayScreen() {
                 accessibilityLabel={
                   isCompleted
                     ? language === 'pt-BR'
-                      ? 'Marcar como não concluído'
+                      ? 'Marcar como n├úo conclu├¡do'
                       : language === 'es'
                         ? 'Marcar como no realizado'
                         : 'Mark as not done'
@@ -507,7 +497,7 @@ export default function TodayScreen() {
                           ? 'Restablecer estado'
                           : 'Reset status'
                       : language === 'pt-BR'
-                        ? 'Marcar como concluído'
+                        ? 'Marcar como conclu├¡do'
                         : language === 'es'
                           ? 'Marcar como completado'
                           : 'Mark as completed'
@@ -549,7 +539,7 @@ export default function TodayScreen() {
               { backgroundColor: colors.surface },
             ]}
           >
-            <Text style={styles.emptyEmoji}>🌷</Text>
+            <Text style={styles.emptyEmoji}>­ƒîÀ</Text>
             <Text
               style={[styles.emptyTitle, { color: colors.text }]}
             >
@@ -572,7 +562,7 @@ export default function TodayScreen() {
             { backgroundColor: colors.surfaceAlt },
           ]}
         >
-          <Text style={styles.encouragementEmoji}>🌷</Text>
+          <Text style={styles.encouragementEmoji}>­ƒîÀ</Text>
           <View style={{ flex: 1 }}>
             <Text
               style={[
@@ -809,7 +799,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
 });
-
 
 
 
