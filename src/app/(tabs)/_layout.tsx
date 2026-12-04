@@ -1,4 +1,4 @@
-﻿import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   House,
@@ -8,17 +8,26 @@ import {
   Settings,
 } from 'lucide-react-native';
 import { useHabitData } from '../../store/HabitContext';
+import { useAuth } from '../../store/AuthContext';
+import { useOnboarding } from '../../store/OnboardingContext';
 import { useAppTheme } from '../../utils/use-app-theme';
 import { translate } from '../../i18n/translations';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { settings } = useHabitData();
+  const { user, loading } = useAuth();
+  const { language, ready } = useOnboarding();
   const { colors } = useAppTheme();
+
   const t = (key: Parameters<typeof translate>[1]) =>
     translate(settings.language, key);
 
   const bottomSpace = Math.max(insets.bottom, 8);
+
+  if (loading || !ready) return null;
+  if (!language) return <Redirect href={'/language' as import('expo-router').Href} />;
+  if (!user) return <Redirect href={'/(auth)' as import('expo-router').Href} />;
 
   return (
     <Tabs

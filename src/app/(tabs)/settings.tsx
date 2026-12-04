@@ -1,12 +1,29 @@
-﻿import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bell, Moon, CalendarDays, Smartphone, ShieldCheck, Info, Heart, Languages, Sun, Monitor } from 'lucide-react-native';
+import { router } from 'expo-router';
+import {
+  Bell,
+  Moon,
+  CalendarDays,
+  Smartphone,
+  ShieldCheck,
+  Info,
+  Heart,
+  Sun,
+  Monitor,
+  LogOut,
+  UserRound,
+} from 'lucide-react-native';
 import { useHabitData } from '../../store/HabitContext';
+import { useAuth } from '../../store/AuthContext';
+import { useOnboarding } from '../../store/OnboardingContext';
 import { useAppTheme } from '../../utils/use-app-theme';
 import { translate } from '../../i18n/translations';
 
 export default function SettingsScreen() {
   const { settings, updateSettings } = useHabitData();
+  const { user, logout } = useAuth();
+  const { chooseLanguage } = useOnboarding();
   const { colors } = useAppTheme();
   const t = (key: Parameters<typeof translate>[1]) => translate(settings.language, key);
 
@@ -22,11 +39,66 @@ export default function SettingsScreen() {
     { id: 'system' as const, label: t('systemMode'), icon: Monitor },
   ];
 
-  const dark = colors.background === '#211D2B';
+  async function handleLanguageChange(language: 'en' | 'pt-BR' | 'es') {
+    await chooseLanguage(language);
+    await updateSettings({ language });
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+      router.replace('/');
+    } catch {
+      Alert.alert(
+        'HabitFlow',
+        settings.language === 'pt-BR'
+          ? 'Não foi possível sair da conta. Tente novamente.'
+          : settings.language === 'es'
+            ? 'No se pudo cerrar la sesión. Inténtalo de nuevo.'
+            : 'Could not sign out. Please try again.',
+      );
+    }
+  }
+
+  function confirmLogout() {
+    const messages = {
+      en: {
+        title: 'Sign out?',
+        message: 'Your habits are saved to your account. You can sign in again anytime.',
+        cancel: 'Cancel',
+        confirm: 'Sign out',
+      },
+      'pt-BR': {
+        title: 'Sair da conta?',
+        message: 'Seus hábitos ficam salvos na sua conta. Você pode entrar novamente quando quiser.',
+        cancel: 'Cancelar',
+        confirm: 'Sair',
+      },
+      es: {
+        title: '¿Cerrar sesión?',
+        message: 'Tus hábitos se guardan en tu cuenta. Puedes volver a iniciar sesión cuando quieras.',
+        cancel: 'Cancelar',
+        confirm: 'Cerrar sesión',
+      },
+    };
+    const text = messages[settings.language];
+
+    Alert.alert(text.title, text.message, [
+      { text: text.cancel, style: 'cancel' },
+      { text: text.confirm, style: 'destructive', onPress: () => { void handleLogout(); } },
+    ]);
+  }
 
   function showInfo(title: string, message: string) {
     Alert.alert(title, message);
   }
+
+  const privacyMessage =
+    settings.language === 'pt-BR'
+      ? 'Seus hábitos e configurações são associados à sua conta e armazenados no Firebase Firestore. Cada conta só pode acessar os próprios dados. Uma cópia local também pode ser mantida neste dispositivo para o funcionamento do aplicativo.'
+      : settings.language === 'es'
+        ? 'Tus hábitos y configuraciones están asociados a tu cuenta y se almacenan en Firebase Firestore. Cada cuenta solo puede acceder a sus propios datos. También se puede mantener una copia local en este dispositivo para el funcionamiento de la aplicación.'
+        : 'Your habits and settings are associated with your account and stored in Firebase Firestore. Each account can only access its own data. A local copy may also be kept on this device for the app to work.';
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
@@ -47,11 +119,42 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          {settings.language === 'pt-BR' ? 'Conta' : settings.language === 'es' ? 'Cuenta' : 'Account'}
+        </Text>
+        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.settingRow}>
+            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <UserRound size={18} color={colors.primary} />
+            </View>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingTitle, { color: colors.text }]}>
+                {settings.language === 'pt-BR' ? 'Conta conectada' : settings.language === 'es' ? 'Cuenta conectada' : 'Signed-in account'}
+              </Text>
+              <Text style={[styles.settingSub, { color: colors.muted }]}>{user?.email ?? ''}</Text>
+            </View>
+          </View>
+          <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          <Pressable onPress={confirmLogout} style={styles.settingRow}>
+            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <LogOut size={18} color="#C65B68" />
+            </View>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingTitle, { color: '#C65B68' }]}>
+                {settings.language === 'pt-BR' ? 'Sair da conta' : settings.language === 'es' ? 'Cerrar sesión' : 'Sign out'}
+              </Text>
+              <Text style={[styles.settingSub, { color: colors.muted }]}>
+                {settings.language === 'pt-BR' ? 'Encerrar sua sessão neste dispositivo' : settings.language === 'es' ? 'Cerrar tu sesión en este dispositivo' : 'Sign out on this device'}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('language')}</Text>
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           {languages.map((language, index) => (
             <View key={language.id}>
-              <Pressable onPress={() => updateSettings({ language: language.id })} style={styles.settingRow}>
+              <Pressable onPress={() => { void handleLanguageChange(language.id); }} style={styles.settingRow}>
                 <Text style={styles.flag}>{language.flag}</Text>
                 <View style={styles.settingInfo}>
                   <Text style={[styles.settingTitle, { color: colors.text }]}>{language.label}</Text>
@@ -134,8 +237,10 @@ export default function SettingsScreen() {
 
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{settings.language === 'pt-BR' ? 'Sobre' : settings.language === 'es' ? 'Acerca de' : 'About'}</Text>
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Pressable style={styles.settingRow} onPress={() => showInfo('HabitFlow', settings.language === 'pt-BR' ? 'Seus hábitos ficam armazenados localmente neste aparelho.' : settings.language === 'es' ? 'Tus hábitos se almacenan localmente en este dispositivo.' : 'Your habits are stored locally on this device.')}>
-            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}><ShieldCheck size={18} color={colors.primary} /></View>
+          <Pressable style={styles.settingRow} onPress={() => showInfo('HabitFlow', privacyMessage)}>
+            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <ShieldCheck size={18} color={colors.primary} />
+            </View>
             <View style={styles.settingInfo}>
               <Text style={[styles.settingTitle, { color: colors.text }]}>{settings.language === 'pt-BR' ? 'Privacidade' : settings.language === 'es' ? 'Privacidad' : 'Privacy'}</Text>
               <Text style={[styles.settingSub, { color: colors.muted }]}>{settings.language === 'pt-BR' ? 'Sobre seus dados' : settings.language === 'es' ? 'Acerca de tus datos' : 'About your data'}</Text>
@@ -144,7 +249,9 @@ export default function SettingsScreen() {
           </Pressable>
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
           <Pressable style={styles.settingRow} onPress={() => showInfo('HabitFlow', 'Version 1.0.0')}>
-            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}><Info size={18} color={colors.primary} /></View>
+            <View style={[styles.settingIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <Info size={18} color={colors.primary} />
+            </View>
             <View style={styles.settingInfo}>
               <Text style={[styles.settingTitle, { color: colors.text }]}>{settings.language === 'pt-BR' ? 'Sobre o HabitFlow' : settings.language === 'es' ? 'Acerca de HabitFlow' : 'About HabitFlow'}</Text>
               <Text style={[styles.settingSub, { color: colors.muted }]}>Version 1.0.0</Text>

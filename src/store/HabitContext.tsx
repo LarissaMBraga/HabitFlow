@@ -5,17 +5,31 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import type {
   AppSettings,
   Habit,
   OccurrenceRecord,
   OccurrenceStatus,
 } from '../types/habit';
-import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS, INITIAL_HABITS } from './defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
+import { useAuth } from './AuthContext';
+import { useOnboarding } from './OnboardingContext';
+import { db } from '../services/firebase';
 
-const STORAGE_KEY = '@habitflow/data/v1';
+const LEGACY_STORAGE_KEY = '@habitflow/data/v1';
+const MIGRATION_KEY = '@habitflow/legacy-migrated-to';
 
 type StoredData = {
   habits: Habit[];
@@ -43,13 +57,21 @@ type HabitContextValue = StoredData & {
 
 const HabitContext = createContext<HabitContextValue | null>(null);
 
-function mergeCategories(
-  saved: unknown,
-  habits: Habit[]
-): string[] {
+function emptyData(language: AppSettings['language']): StoredData {
+  return {
+    habits: [],
+    records: [],
+    settings: { ...DEFAULT_SETTINGS, language },
+    categories: [...DEFAULT_CATEGORIES],
+  };
+}
+
+function mergeCategories(saved: unknown, habits: Habit[]): string[] {
   const candidates = [
     ...DEFAULT_CATEGORIES,
-    ...(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : []),
+    ...(Array.isArray(saved)
+      ? saved.filter((item): item is string => typeof item === 'string')
+      : []),
     ...habits.map(habit => habit.category),
   ];
 
@@ -65,50 +87,176 @@ function mergeCategories(
   return [...unique.values()];
 }
 
-export function HabitProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<StoredData>({
-    habits: INITIAL_HABITS,
-    records: [],
-    settings: DEFAULT_SETTINGS,
-    categories: [...DEFAULT_CATEGORIES],
+function parseStoredData(raw: string, language: AppSettings['language']): StoredData {
+  const parsed = JSON.parse(raw) as Partial<StoredData>;
+  const habits = Array.isArray(parsed.habits) ? parsed.habits : [];
+
+  return {
+    habits,
+    records: Array.isArray(parsed.records) ? parsed.records : [],
+    settings: {
+      ...DEFAULT_SETTINGS,
+      language,
+      ...(parsed.settings ?? {}),
+    },
+    categories: mergeCategories(parsed.categories, habits),
+  };
+}
+
+function recordDocumentId(record: OccurrenceRecord) {
+  return encodeURIComponent(
+    `${record.habitId}|${record.date}|${record.time}`
+  );
+}
+
+async function syncCollection<T>(
+  uid: string,
+  name: string,
+  items: T[],
+  getId: (item: T) => string
+) {
+  const ref = collection(db, 'users', uid, name);
+  const existing = await getDocs(ref);
+  const currentIds = new Set(items.map(getId));
+  const operations: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+
+  items.forEach(item => {
+    operations.push(batch => {
+      batch.set(doc(ref, getId(item)), item as Record<string, unknown>);
+    });
   });
+
+  existing.docs.forEach(snapshot => {
+    if (!currentIds.has(snapshot.id)) {
+      operations.push(batch => batch.delete(snapshot.ref));
+    }
+  });
+
+  for (let index = 0; index < operations.length; index += 450) {
+    const batch = writeBatch(db);
+    operations.slice(index, index + 450).forEach(operation => operation(batch));
+    await batch.commit();
+  }
+}
+
+async function saveUserData(uid: string, data: StoredData) {
+  await Promise.all([
+    syncCollection(uid, 'habits', data.habits, habit => habit.id),
+    syncCollection(uid, 'records', data.records, recordDocumentId),
+    syncCollection(
+      uid,
+      'categories',
+      data.categories.map(name => ({ name })),
+      item => encodeURIComponent(item.name.toLocaleLowerCase())
+    ),
+    setDoc(doc(db, 'users', uid, 'private', 'settings'), data.settings),
+  ]);
+}
+
+async function loadUserData(uid: string, language: AppSettings['language']) {
+  const [habitsSnapshot, recordsSnapshot, categoriesSnapshot, settingsSnapshot] =
+    await Promise.all([
+      getDocs(collection(db, 'users', uid, 'habits')),
+      getDocs(collection(db, 'users', uid, 'records')),
+      getDocs(collection(db, 'users', uid, 'categories')),
+      getDoc(doc(db, 'users', uid, 'private', 'settings')),
+    ]);
+
+  const hasRemoteData =
+    habitsSnapshot.size > 0 ||
+    recordsSnapshot.size > 0 ||
+    categoriesSnapshot.size > 0 ||
+    settingsSnapshot.exists();
+
+  if (hasRemoteData) {
+    const habits = habitsSnapshot.docs.map(item => item.data() as Habit);
+    return {
+      habits,
+      records: recordsSnapshot.docs.map(item => item.data() as OccurrenceRecord),
+      settings: {
+        ...DEFAULT_SETTINGS,
+        language,
+        ...(settingsSnapshot.exists()
+          ? settingsSnapshot.data() as Partial<AppSettings>
+          : {}),
+      },
+      categories: mergeCategories(
+        categoriesSnapshot.docs.map(item => item.data().name),
+        habits
+      ),
+    };
+  }
+
+  const userCacheKey = `@habitflow/data/v1/${uid}`;
+  const userCache = await AsyncStorage.getItem(userCacheKey);
+
+  if (userCache) {
+    return parseStoredData(userCache, language);
+  }
+
+  const migratedTo = await AsyncStorage.getItem(MIGRATION_KEY);
+  const legacy = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);
+
+  if (legacy && !migratedTo) {
+    const migrated = parseStoredData(legacy, language);
+    await saveUserData(uid, migrated);
+    await AsyncStorage.setItem(MIGRATION_KEY, uid);
+    return migrated;
+  }
+
+  return emptyData(language);
+}
+
+export function HabitProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
+  const { language, ready: onboardingReady } = useOnboarding();
+  const activeLanguage = language ?? 'en';
+
+  const [data, setData] = useState<StoredData>(() => emptyData(activeLanguage));
   const [ready, setReady] = useState(false);
+  const [loadedUid, setLoadedUid] = useState<string | null>(null);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let mounted = true;
 
     async function load() {
+      if (authLoading || !onboardingReady) return;
+
+      setReady(false);
+      setLoadedUid(null);
+
+      if (!user) {
+        if (mounted) {
+          setData(emptyData(activeLanguage));
+          setLoadedUid(null);
+          setReady(true);
+        }
+        return;
+      }
+
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        const loaded = await loadUserData(user.uid, activeLanguage);
 
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<StoredData>;
-          const habits = Array.isArray(parsed.habits) ? parsed.habits : INITIAL_HABITS;
-
-          if (mounted) {
-            setData({
-              habits,
-              records: Array.isArray(parsed.records) ? parsed.records : [],
-              settings: {
-                ...DEFAULT_SETTINGS,
-                ...(parsed.settings ?? {}),
-              },
-              categories: mergeCategories(parsed.categories, habits),
-            });
-          }
-        } else {
-          const initial: StoredData = {
-            habits: INITIAL_HABITS,
-            records: [],
-            settings: DEFAULT_SETTINGS,
-            categories: mergeCategories(DEFAULT_CATEGORIES, INITIAL_HABITS),
-          };
-
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-          if (mounted) setData(initial);
+        if (mounted) {
+          setData(loaded);
+          setLoadedUid(user.uid);
         }
       } catch (error) {
-        console.warn('HabitFlow storage could not be loaded:', error);
+        console.warn('HabitFlow cloud data could not be loaded:', error);
+
+        if (mounted) {
+          const cache = await AsyncStorage.getItem(
+            `@habitflow/data/v1/${user.uid}`
+          );
+
+          setData(
+            cache
+              ? parseStoredData(cache, activeLanguage)
+              : emptyData(activeLanguage)
+          );
+          setLoadedUid(user.uid);
+        }
       } finally {
         if (mounted) setReady(true);
       }
@@ -119,36 +267,48 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [user?.uid, authLoading, onboardingReady, activeLanguage]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !user || loadedUid !== user.uid) return;
 
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(error => {
-      console.warn('HabitFlow storage could not be saved:', error);
-    });
-  }, [data, ready]);
+    const uid = user.uid;
+    const snapshot = data;
 
-  const addHabit = useCallback(
-    (habit: Omit<Habit, 'id' | 'createdAt'>) => {
-      setData(current => ({
+    saveQueue.current = saveQueue.current
+      .then(async () => {
+        if (uid !== user.uid) return;
+
+        await AsyncStorage.setItem(
+          `@habitflow/data/v1/${uid}`,
+          JSON.stringify(snapshot)
+        );
+
+        await saveUserData(uid, snapshot);
+      })
+      .catch(error => {
+        console.warn('HabitFlow cloud data could not be saved:', error);
+      });
+  }, [data, ready, user?.uid, loadedUid]);
+
+  const addHabit = useCallback((habit: Omit<Habit, 'id' | 'createdAt'>) => {
+    setData(current => {
+      const nextHabit: Habit = {
+        ...habit,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
+      };
+
+      return {
         ...current,
-        habits: [
-          ...current.habits,
-          {
-            ...habit,
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            createdAt: new Date().toISOString(),
-          },
-        ],
+        habits: [...current.habits, nextHabit],
         categories: mergeCategories(current.categories, [
           ...current.habits,
-          { ...habit, id: 'new-category-check', createdAt: new Date().toISOString() },
+          nextHabit,
         ]),
-      }));
-    },
-    []
-  );
+      };
+    });
+  }, []);
 
   const updateHabit = useCallback((habit: Habit) => {
     setData(current => ({
@@ -193,11 +353,12 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
     if (!cleanName) return;
 
     setData(current => {
-      const alreadyExists = current.categories.some(
-        category => category.toLocaleLowerCase() === cleanName.toLocaleLowerCase()
+      const exists = current.categories.some(
+        category =>
+          category.toLocaleLowerCase() === cleanName.toLocaleLowerCase()
       );
 
-      if (alreadyExists) return current;
+      if (exists) return current;
 
       return {
         ...current,
@@ -246,6 +407,7 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setData(current => ({
       ...current,
