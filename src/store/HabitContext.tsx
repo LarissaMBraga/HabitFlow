@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -27,6 +28,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
 import { useAuth } from './AuthContext';
 import { useOnboarding } from './OnboardingContext';
 import { db } from '../services/firebase';
+import { syncHabitNotifications } from '../services/habit-notifications';
 
 const LEGACY_STORAGE_KEY = '@habitflow/data/v1';
 const MIGRATION_KEY = '@habitflow/legacy-migrated-to';
@@ -414,6 +416,26 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
       settings: { ...current.settings, ...patch },
     }));
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const synchronize = () => {
+      void syncHabitNotifications(
+        data.habits,
+        data.records,
+        data.settings
+      );
+    };
+
+    synchronize();
+
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') synchronize();
+    });
+
+    return () => subscription.remove();
+  }, [ready, data.habits, data.records, data.settings]);
 
   const value = useMemo(
     () => ({

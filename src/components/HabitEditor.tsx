@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   useColorScheme,
@@ -56,6 +56,7 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
   const [goal, setGoal] = useState('');
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderMessage, setReminderMessage] = useState('');
+  const [reminderMinutesBefore, setReminderMinutesBefore] = useState(15);
 
   const c = {
     bg: dark ? '#211D2B' : '#FAF9FC',
@@ -76,6 +77,7 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
     times: language === 'pt-BR' ? 'Horários (separe por vírgula)' : language === 'es' ? 'Horas (separadas por comas)' : 'Times (comma separated)',
     optional: language === 'pt-BR' ? 'Opcional' : language === 'es' ? 'Opcional' : 'Optional',
     enableReminders: language === 'pt-BR' ? 'Ativar lembretes para este hábito' : language === 'es' ? 'Activar recordatorios para este hábito' : 'Enable reminders for this habit',
+    reminderLeadTime: language === 'pt-BR' ? 'Avisar com antecedência' : language === 'es' ? 'Avisar con anticipación' : 'Remind me before',
     addCategory: language === 'pt-BR' ? 'Criar categoria' : language === 'es' ? 'Crear categoría' : 'Create category',
     categoryPlaceholder: language === 'pt-BR' ? 'Nome da nova categoria' : language === 'es' ? 'Nombre de la categoría' : 'New category name',
     add: language === 'pt-BR' ? 'Adicionar' : language === 'es' ? 'Añadir' : 'Add',
@@ -101,6 +103,7 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
     setGoal(habit?.goalPerWeek ? String(habit.goalPerWeek) : '');
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderMessage(habit?.reminderMessage ?? '');
+    setReminderMinutesBefore(habit?.reminderMinutesBefore ?? 15);
   }, [visible, habit]);
 
   function toggleWeekday(day: number) {
@@ -177,6 +180,7 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
       goalPerWeek: goalNumber,
       reminderEnabled,
       reminderMessage: reminderMessage.trim() || cleanName,
+      reminderMinutesBefore,
       excludedDates: habit?.excludedDates ?? [],
     };
 
@@ -463,13 +467,52 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
             </View>
 
             {reminderEnabled && (
-              <TextInput
-                value={reminderMessage}
-                onChangeText={setReminderMessage}
-                placeholder={t('reminderMessage')}
-                placeholderTextColor={c.muted}
-                style={fieldStyle}
-              />
+              <>
+                <TextInput
+                  value={reminderMessage}
+                  onChangeText={setReminderMessage}
+                  placeholder={t('reminderMessage')}
+                  placeholderTextColor={c.muted}
+                  style={fieldStyle}
+                />
+
+                <Text style={[styles.label, { color: c.text }]}>
+                  {labels.reminderLeadTime}
+                </Text>
+
+                <View style={styles.leadTimeRow}>
+                  {[5, 10, 15, 30, 60, 120].map(minutes => {
+                    const selected = reminderMinutesBefore === minutes;
+                    const label = minutes >= 60
+                      ? `${minutes / 60} h`
+                      : `${minutes} min`;
+
+                    return (
+                      <Pressable
+                        key={minutes}
+                        onPress={() => setReminderMinutesBefore(minutes)}
+                        style={[
+                          styles.leadTimeChip,
+                          {
+                            backgroundColor: selected ? c.primary : c.soft,
+                            borderColor: selected ? c.primary : c.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: selected ? '#FFFFFF' : c.text,
+                            fontSize: 12,
+                            fontWeight: '700',
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
             )}
 
             <Pressable
@@ -514,6 +557,8 @@ const styles = StyleSheet.create({
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 5 },
   day: { flex: 1, height: 37, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   reminderRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15, marginBottom: 7 },
+  leadTimeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  leadTimeChip: { minWidth: 62, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 11, borderWidth: 1, alignItems: 'center' },
   save: { borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 20 },
   saveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   cancel: { alignItems: 'center', padding: 13 },

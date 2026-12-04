@@ -16,6 +16,7 @@ export type Habit = {
   goalPerWeek: number | null;
   reminderEnabled: boolean;
   reminderMessage: string;
+  reminderMinutesBefore?: number;
   createdAt: string;
   excludedDates: string[];
 };
