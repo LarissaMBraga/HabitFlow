@@ -22,7 +22,7 @@
                                  "googleServicesFile":  "./google-services.json"
                              },
                  "web":  {
-                             "output":  "server",
+                             "output":  "static",
                              "favicon":  "./assets/images/favicon.png"
                          },
                  "plugins":  [
@@ -39,7 +39,8 @@
                              ],
                  "experiments":  {
                                      "typedRoutes":  true,
-                                     "reactCompiler":  true
+                                     "reactCompiler":  true,
+                                     "baseUrl":  "/HabitFlow"
                                  }
              }
 }
