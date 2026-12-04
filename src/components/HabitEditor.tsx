@@ -6,6 +6,7 @@ import {
 import type { Habit } from '../types/habit';
 import { useHabitData } from '../store/HabitContext';
 import { translate } from '../i18n/translations';
+import { translateCategory } from '../utils/category-labels';
 
 const WEEKDAYS = [
   { id: 0, en: 'Sun', pt: 'Dom', es: 'Dom' },
@@ -277,7 +278,7 @@ export default function HabitEditor({ visible, habit, onClose }: Props) {
                         fontWeight: '600',
                       }}
                     >
-                      {item}
+                      {translateCategory(item, language)}
                     </Text>
                   </Pressable>
                 );

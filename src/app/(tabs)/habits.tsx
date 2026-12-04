@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Search, Clock3, Pause, Play, Trash2, Pencil } from 'lucide-react-native';
@@ -6,6 +6,7 @@ import HabitEditor from '../../components/HabitEditor';
 import { useHabitData } from '../../store/HabitContext';
 import { useAppTheme } from '../../utils/use-app-theme';
 import { translate } from '../../i18n/translations';
+import { translateCategory } from '../../utils/category-labels';
 import type { Habit } from '../../types/habit';
 import { getHabitTimes } from '../../utils/habit-schedule';
 
@@ -69,7 +70,7 @@ export default function HabitsScreen() {
           {categories.map(item => (
             <Pressable key={item} onPress={() => setFilter(item)} style={[styles.filterChip, { backgroundColor: filter === item ? colors.primary : colors.surfaceAlt }]}>
               <Text style={{ color: filter === item ? '#FFFFFF' : colors.muted, fontSize: 12, fontWeight: '600' }}>
-                {item === 'All' ? t('all') : item}
+                {item === 'All' ? t('all') : translateCategory(item, settings.language)}
               </Text>
             </Pressable>
           ))}
@@ -87,7 +88,7 @@ export default function HabitsScreen() {
             </View>
             <Pressable style={styles.info} onPress={() => openEditor(habit)}>
               <Text style={[styles.habitName, { color: colors.text }]}>{habit.name}</Text>
-              <Text style={[styles.category, { color: colors.muted }]}>{habit.category}</Text>
+              <Text style={[styles.category, { color: colors.muted }]}>{translateCategory(habit.category, settings.language)}</Text>
               <View style={styles.timeRow}>
                 <Clock3 size={13} color={colors.muted} />
                 <Text style={[styles.time, { color: colors.muted }]}>

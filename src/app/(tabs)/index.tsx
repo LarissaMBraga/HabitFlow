@@ -19,6 +19,7 @@ import HabitEditor from '../../components/HabitEditor';
 import { useHabitData } from '../../store/HabitContext';
 import { useAppTheme } from '../../utils/use-app-theme';
 import { translate } from '../../i18n/translations';
+import { translateCategory } from '../../utils/category-labels';
 import { dateKey, getOccurrencesForDate } from '../../utils/habit-schedule';
 import type { HabitOccurrence } from '../../types/habit';
 
@@ -106,9 +107,9 @@ export default function TodayScreen() {
 
   const yourHabits =
     language === 'pt-BR'
-      ? 'Seus h├íbitos'
+      ? 'Seus hábitos'
       : language === 'es'
-        ? 'Tus h├íbitos'
+        ? 'Tus hábitos'
         : 'Your habits';
 
   const tapToEdit =
@@ -122,7 +123,7 @@ export default function TodayScreen() {
     language === 'pt-BR'
       ? 'Um dia mais leve'
       : language === 'es'
-        ? 'Un d├¡a m├ís tranquilo'
+        ? 'Un día más tranquilo'
         : 'A lighter day';
 
   const atYourPace =
@@ -136,7 +137,7 @@ export default function TodayScreen() {
     language === 'pt-BR'
       ? 'Cada pequeno progresso merece ser celebrado.'
       : language === 'es'
-        ? 'Cada peque├▒o progreso merece celebrarse.'
+        ? 'Cada pequeño progreso merece celebrarse.'
         : 'Every small step deserves to be celebrated.';
 
   function changeDay(amount: number) {
@@ -210,7 +211,7 @@ export default function TodayScreen() {
               language === 'pt-BR'
                 ? 'Dia anterior'
                 : language === 'es'
-                  ? 'D├¡a anterior'
+                  ? 'Día anterior'
                   : 'Previous day'
             }
             onPress={() => changeDay(-1)}
@@ -244,9 +245,9 @@ export default function TodayScreen() {
           <Pressable
             accessibilityLabel={
               language === 'pt-BR'
-                ? 'Pr├│ximo dia'
+                ? 'Próximo dia'
                 : language === 'es'
-                  ? 'D├¡a siguiente'
+                  ? 'Día siguiente'
                   : 'Next day'
             }
             onPress={() => changeDay(1)}
@@ -428,14 +429,26 @@ export default function TodayScreen() {
                 style={styles.habitDetails}
                 onPress={() => setEditing(item)}
               >
-                <View
-                  style={[
-                    styles.habitIcon,
-                    { backgroundColor: item.habit.color },
-                  ]}
-                >
-                  <Text style={styles.emoji}>
-                    {item.habit.icon}
+                <View style={styles.habitLeading}>
+                  <View
+                    style={[
+                      styles.habitIcon,
+                      { backgroundColor: item.habit.color },
+                    ]}
+                  >
+                    <Text style={styles.emoji}>
+                      {item.habit.icon}
+                    </Text>
+                  </View>
+
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.habitCategory,
+                      { color: colors.muted },
+                    ]}
+                  >
+                    {translateCategory(item.habit.category, language)}
                   </Text>
                 </View>
 
@@ -460,24 +473,6 @@ export default function TodayScreen() {
                     >
                       {item.time}
                     </Text>
-
-                    <Text
-                      style={[
-                        styles.metaDot,
-                        { color: colors.muted },
-                      ]}
-                    >
-                      ┬À
-                    </Text>
-
-                    <Text
-                      style={[
-                        styles.habitCategory,
-                        { color: colors.muted },
-                      ]}
-                    >
-                      {item.habit.category}
-                    </Text>
                   </View>
                 </View>
               </Pressable>
@@ -486,7 +481,7 @@ export default function TodayScreen() {
                 accessibilityLabel={
                   isCompleted
                     ? language === 'pt-BR'
-                      ? 'Marcar como n├úo conclu├¡do'
+                      ? 'Marcar como não concluído'
                       : language === 'es'
                         ? 'Marcar como no realizado'
                         : 'Mark as not done'
@@ -497,7 +492,7 @@ export default function TodayScreen() {
                           ? 'Restablecer estado'
                           : 'Reset status'
                       : language === 'pt-BR'
-                        ? 'Marcar como conclu├¡do'
+                        ? 'Marcar como concluído'
                         : language === 'es'
                           ? 'Marcar como completado'
                           : 'Mark as completed'
@@ -539,7 +534,7 @@ export default function TodayScreen() {
               { backgroundColor: colors.surface },
             ]}
           >
-            <Text style={styles.emptyEmoji}>­ƒîÀ</Text>
+            <Text style={styles.emptyEmoji}>🌱</Text>
             <Text
               style={[styles.emptyTitle, { color: colors.text }]}
             >
@@ -562,7 +557,7 @@ export default function TodayScreen() {
             { backgroundColor: colors.surfaceAlt },
           ]}
         >
-          <Text style={styles.encouragementEmoji}>­ƒîÀ</Text>
+          <Text style={styles.encouragementEmoji}>🌱</Text>
           <View style={{ flex: 1 }}>
             <Text
               style={[
@@ -752,7 +747,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emoji: { fontSize: 22 },
-  habitInfo: { flex: 1, marginLeft: 12 },
+  habitLeading: { width: 76, alignItems: 'center', marginRight: 12 },
+  habitInfo: { flex: 1, minWidth: 0 },
   habitName: { fontSize: 14, fontWeight: '600' },
   habitMeta: {
     flexDirection: 'row',
@@ -761,7 +757,7 @@ const styles = StyleSheet.create({
   },
   habitTime: { fontSize: 11, marginLeft: 5 },
   metaDot: { marginHorizontal: 6 },
-  habitCategory: { fontSize: 11 },
+  habitCategory: { fontSize: 9, marginTop: 4, textAlign: 'center', width: 68 },
   checkButton: {
     width: 32,
     height: 32,
