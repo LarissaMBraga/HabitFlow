@@ -1,4 +1,4 @@
-﻿export type ScheduleType = 'weekly' | 'interval';
+export type ScheduleType = 'weekly' | 'interval';
 
 export type Habit = {
   id: string;
@@ -23,7 +23,6 @@ export type Habit = {
 export type OccurrenceStatus =
   | 'completed'
   | 'not_done'
-  | 'postponed'
   | 'skipped';
 
 export type OccurrenceRecord = {
@@ -32,10 +31,6 @@ export type OccurrenceRecord = {
   time: string;
   status: OccurrenceStatus;
   updatedAt: string;
-  postponedTo?: {
-    date: string;
-    time: string;
-  };
 };
 
 export type AppSettings = {
@@ -53,8 +48,4 @@ export type HabitOccurrence = {
   date: string;
   time: string;
   status: OccurrenceStatus | 'pending';
-  postponedFrom?: {
-    date: string;
-    time: string;
-  };
 };

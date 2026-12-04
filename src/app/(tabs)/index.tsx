@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import {
   Pressable,
@@ -74,8 +74,6 @@ export default function TodayScreen() {
       ),
     [selectedKey]
   );
-
-  // Mantém a data selecionada sempre no centro da faixa.
   useEffect(() => {
     if (stripWidth > 0) {
       dayScrollRef.current?.scrollTo({

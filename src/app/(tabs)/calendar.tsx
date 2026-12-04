@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, CalendarDays, Clock3, Check } from 'lucide-react-native';
@@ -160,7 +160,7 @@ export default function CalendarScreen() {
             >
               {item.status === 'completed' && <Check size={12} color="#659775" />}
               <Text style={[styles.statusText, { color: item.status === 'completed' ? '#659775' : colors.muted }]}>
-                {item.status === 'completed' ? t('done') : item.status === 'postponed' ? t('postponed') : item.status === 'not_done' ? t('notDone') : t('pending')}
+                {item.status === 'completed' ? t('done') : item.status === 'not_done' ? t('notDone') : item.status === 'skipped' ? t('skipped') : t('pending')}
               </Text>
             </Pressable>
           </View>
