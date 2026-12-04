@@ -1,4 +1,4 @@
-﻿{
+{
     "expo":  {
                  "name":  "HabitFlow",
                  "slug":  "HabitFlow",
@@ -27,10 +27,11 @@
                          },
                  "plugins":  [
                                  "expo-router",
+                                 "expo-notifications",
                                  [
                                      "expo-splash-screen",
                                      {
-                                         "backgroundColor":  "#208AEF",
+                                         "backgroundColor":  "#FAF9FC",
                                          "image":  "./assets/images/splash-icon.png",
                                          "imageWidth":  76
                                      }
