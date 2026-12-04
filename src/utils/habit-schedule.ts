@@ -1,4 +1,4 @@
-﻿import type { Habit, HabitOccurrence, OccurrenceRecord } from '../types/habit';
+import type { Habit, HabitOccurrence, OccurrenceRecord } from '../types/habit';
 
 export function dateKey(date: Date): string {
   const year = date.getFullYear();
@@ -96,46 +96,6 @@ export function getOccurrencesForDate(
         status: record?.status ?? 'pending',
       });
     }
-  }
-
-  for (const record of records) {
-    if (
-      record.status !== 'postponed' ||
-      !record.postponedTo ||
-      record.postponedTo.date !== key
-    ) {
-      continue;
-    }
-
-    const habit = habits.find(item => item.id === record.habitId);
-    if (!habit) continue;
-
-    const alreadyExists = scheduled.some(
-      item =>
-        item.habit.id === habit.id &&
-        item.time === record.postponedTo?.time
-    );
-
-    if (alreadyExists) continue;
-
-    const movedRecord = records.find(
-      item =>
-        item.habitId === habit.id &&
-        item.date === key &&
-        item.time === record.postponedTo?.time
-    );
-
-    scheduled.push({
-      id: `${habit.id}:${key}:${record.postponedTo.time}:postponed`,
-      habit,
-      date: key,
-      time: record.postponedTo.time,
-      status: movedRecord?.status ?? 'pending',
-      postponedFrom: {
-        date: record.date,
-        time: record.time,
-      },
-    });
   }
 
   return scheduled.sort((a, b) => a.time.localeCompare(b.time));

@@ -1,4 +1,4 @@
-﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {
   createContext,
   useCallback,
@@ -37,13 +37,6 @@ type HabitContextValue = StoredData & {
     date: string,
     time: string,
     status: OccurrenceStatus | 'pending'
-  ) => void;
-  postponeOccurrence: (
-    habitId: string,
-    date: string,
-    time: string,
-    targetDate: string,
-    targetTime: string
   ) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
 };
@@ -253,49 +246,6 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
-
-  // Mantido apenas para compatibilidade com registros antigos.
-  // A ação de adiar será removida das telas.
-  const postponeOccurrence = useCallback(
-    (
-      habitId: string,
-      date: string,
-      time: string,
-      targetDate: string,
-      targetTime: string
-    ) => {
-      setData(current => {
-        const record: OccurrenceRecord = {
-          habitId,
-          date,
-          time,
-          status: 'postponed',
-          updatedAt: new Date().toISOString(),
-          postponedTo: { date: targetDate, time: targetTime },
-        };
-
-        const exists = current.records.some(
-          item =>
-            item.habitId === habitId &&
-            item.date === date &&
-            item.time === time
-        );
-
-        return {
-          ...current,
-          records: exists
-            ? current.records.map(item =>
-                item.habitId === habitId && item.date === date && item.time === time
-                  ? record
-                  : item
-              )
-            : [...current.records, record],
-        };
-      });
-    },
-    []
-  );
-
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setData(current => ({
       ...current,
@@ -314,7 +264,6 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
       excludeHabitOnDate,
       addCategory,
       setOccurrenceStatus,
-      postponeOccurrence,
       updateSettings,
     }),
     [
@@ -327,7 +276,6 @@ export function HabitProvider({ children }: { children: React.ReactNode }) {
       excludeHabitOnDate,
       addCategory,
       setOccurrenceStatus,
-      postponeOccurrence,
       updateSettings,
     ]
   );

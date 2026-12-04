@@ -1,4 +1,4 @@
-﻿export type Language = 'en' | 'pt-BR' | 'es';
+export type Language = 'en' | 'pt-BR' | 'es';
 
 const translations = {
   en: {
@@ -14,7 +14,6 @@ const translations = {
     completed: 'completed',
     pending: 'Pending',
     notDone: 'Not done',
-    postponed: 'Postponed',
     skipped: 'Skipped',
     noHabits: 'No habits scheduled for today.',
     myHabits: 'My habits',
@@ -67,7 +66,6 @@ const translations = {
     chooseDays: 'Choose days',
     done: 'Done',
     markNotDone: 'Mark as not done',
-    postpone: 'Postpone',
     statsEmpty: 'Your statistics will appear as you record habits.',
   },
   'pt-BR': {
@@ -83,7 +81,6 @@ const translations = {
     completed: 'concluídos',
     pending: 'Pendente',
     notDone: 'Não realizado',
-    postponed: 'Adiado',
     skipped: 'Ignorado',
     noHabits: 'Não há hábitos programados para hoje.',
     myHabits: 'Meus hábitos',
@@ -136,7 +133,6 @@ const translations = {
     chooseDays: 'Escolha os dias',
     done: 'Concluído',
     markNotDone: 'Marcar como não realizado',
-    postpone: 'Adiar',
     statsEmpty: 'Suas estatísticas aparecerão conforme você registrar seus hábitos.',
   },
   es: {
@@ -152,7 +148,6 @@ const translations = {
     completed: 'completados',
     pending: 'Pendiente',
     notDone: 'No realizado',
-    postponed: 'Pospuesto',
     skipped: 'Omitido',
     noHabits: 'No hay hábitos programados para hoy.',
     myHabits: 'Mis hábitos',
@@ -205,7 +200,6 @@ const translations = {
     chooseDays: 'Elige los días',
     done: 'Completado',
     markNotDone: 'Marcar como no realizado',
-    postpone: 'Posponer',
     statsEmpty: 'Tus estadísticas aparecerán a medida que registres tus hábitos.',
   },
 } as const;
